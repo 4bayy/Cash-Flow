@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
+import Sidebar from "./layout/Sidebar";
 
 const NAV = [
   { href: "/", label: "Dashboard", icon: "M3 12l9-9 9 9M5 10v10h5v-6h4v6h5V10" },
@@ -63,30 +64,7 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
       />
 
       <aside id="sidebar" className={`sidebar ${open ? "open" : ""}`} aria-label="Main navigation">
-        <div className="sidebar-head">
-          <span className="brand">Expenses</span>
-          <button className="close-btn" aria-label="Close menu" onClick={() => setOpen(false)}>
-            <Icon d="M6 6l12 12M18 6L6 18" />
-          </button>
-        </div>
-        <nav>
-          {NAV.map((item) => {
-            const active =
-              item.href === "/" ? pathname === "/" : pathname.startsWith(item.href);
-            return (
-              <Link
-                key={item.href}
-                href={item.href}
-                className={`nav-link ${active ? "active" : ""}`}
-                aria-current={active ? "page" : undefined}
-              >
-                <Icon d={item.icon} />
-                {item.label}
-              </Link>
-            );
-          })}
-        </nav>
-        <div className="sidebar-foot">v0.1 · saved in your browser</div>
+       <Sidebar></Sidebar>
       </aside>
 
       <main className="content">{children}</main>
