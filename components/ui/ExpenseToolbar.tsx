@@ -81,7 +81,8 @@ export default function ExpenseToolbar({
           <button
             type="button"
             onClick={() =>setOpen(true)}
-            className="inline-flex h-9 items-center gap-2 rounded-lg bg-indigo-600 px-4 text-sm font-medium text-white shadow-sm transition hover:bg-indigo-700"
+            className="inline-flex h-9 items-center justify-center gap-2 rounded-lg bg-[#111111] px-3 text-xs font-medium text-white transition-colors hover:bg-[#333333]"
+
           >
             <svg
               className="h-4 w-4"

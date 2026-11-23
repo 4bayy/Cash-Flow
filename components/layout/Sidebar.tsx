@@ -83,7 +83,7 @@ export default function Sidebar({
         </div>
         {!collapsed && (
           <span className="text-base font-semibold text-[#111111]">
-            Exp-Trackr
+            CashFlow
           </span>
         )}
       </div>
