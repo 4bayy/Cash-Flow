@@ -1,4 +1,5 @@
 // BankAccountsGrid.tsx
+"use client"
 import { Wallet, Landmark, ArrowDownLeft } from "lucide-react";
 import BankCard, { type BankAccount, type BankCardVariant } from "./BankCard";
 import Card from "@/components/common/Card";
@@ -15,7 +16,6 @@ type Props = {
   onSelect?: (id: string) => void;
   onEdit?: (id: string) => void;
   onSetDefault?: (id: string) => void;
-  onRemove?: (id: string) => void;
 };
 
 export default function BankAccountsGrid({
@@ -24,9 +24,13 @@ export default function BankAccountsGrid({
   onSelect,
   onEdit,
   onSetDefault,
-  onRemove,
 }: Props) {
   const total = accounts.reduce((sum, a) => sum + a.balance, 0);
+    const onRemove = (id :string) => {
+        console.log(" Remove bank accont clicked" , id);
+        console.log(accounts );
+    }
+
 
   return (
     <>

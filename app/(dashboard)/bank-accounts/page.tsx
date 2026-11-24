@@ -1,5 +1,3 @@
-
-import Link from "next/link";
 import {
     Wallet,
     Landmark,
@@ -7,18 +5,19 @@ import {
     Plus,
 } from "lucide-react";
 import Card from "@/components/common/Card";
-import BankCard from "@/components/bank/BankCard";
 import { accounts } from "@/data/bank";
 import BankAccountsGrid from "@/components/bank/BankAccountsGrid";
 import BankAccountHeader from "@/components/bank/BankAccountHeader";
 
 export default function BankAccountsPage() {
+
+
     return (
         <main className="min-h-screen bg-white p-5 md:p-7">
-            
 
-            { /* Header */ }
-            <BankAccountHeader/>
+
+            { /* Header */}
+            <BankAccountHeader />
 
             {/* Summary Cards */}
             <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
@@ -44,7 +43,10 @@ export default function BankAccountsPage() {
                 />
             </div>
             <div>
-                <BankAccountsGrid accounts={accounts} monthlyInflow={45000} />
+                <BankAccountsGrid
+                    accounts={accounts}
+                    monthlyInflow={45000}
+                />
             </div>
         </main>
     );
