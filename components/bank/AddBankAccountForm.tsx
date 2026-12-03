@@ -13,6 +13,8 @@ interface AddBankAccountFormProps {
   }) => void;
 }
 
+type AccountType = "SAVINGS" | "CURRENT" | "SALARY";
+
 export default function AddBankAccountForm({
   onClose,
   onSubmit,
@@ -20,6 +22,7 @@ export default function AddBankAccountForm({
   const [formData, setFormData] = useState({
     bankName: "",
     accountName: "",
+    accountType: "SAVINGS" as AccountType,
     accountNumber: "",
     balance: "",
   });
@@ -33,7 +36,6 @@ export default function AddBankAccountForm({
     "mt-1.5 h-10 w-full rounded-lg border border-[#E5E5E5] px-3 text-sm outline-none focus:border-[#111111]";
   return (
     <form onSubmit={handleSubmit} className="space-y-4">
-
       <div>
         <label className="text-xs font-medium text-[#444444]">
           Bank Name
@@ -77,6 +79,27 @@ export default function AddBankAccountForm({
             setFormData({ ...formData, accountNumber: e.target.value })
           }
         />
+      </div>
+
+         <div>
+        <label className="text-xs font-medium text-[#444444]">
+          Account Type
+        </label>
+        <select
+          required
+          className={inputClass}
+          value={formData.accountType}
+          onChange={(e) =>
+            setFormData({
+              ...formData,
+              accountType: e.target.value as AccountType,
+            })
+          }
+        >
+          <option value="SAVINGS">Savings Account</option>
+          <option value="CURRENT">Current Account</option>
+          <option value="SALARY">Salary Account</option>
+        </select>
       </div>
 
       <div>

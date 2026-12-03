@@ -5,6 +5,8 @@ import { useState } from "react";
 import DropDown from "./DropDown";
 import { categories } from "@/data/categories";
 import ExpenseUploadModal from "../ExpenseUploadModel";
+import Modal from "../common/Modal";
+import AddExpenseForm from "../AddExpenseForm";
 
 interface ExpenseToolbarProps {
   recordCount?: number;
@@ -26,7 +28,9 @@ export default function ExpenseToolbar({
   const [dateRange, setDateRange] = useState("Oct – Nov 2023");
 
   //  Expense toolbar 
-  const [open, setOpen] = useState(false)
+  const [open, setOpen] = useState(false);
+  const [isModalOpen, setIsModalOpen] = useState(false);
+
 
   const handleSearch = (value: string) => {
     setSearch(value);
@@ -38,8 +42,8 @@ export default function ExpenseToolbar({
     onCategoryChange?.(value);
   };
 
-  const handleupload =()=>{
-     console.log( " Handle  file uplaod started ....")
+  const handleupload = () => {
+    console.log(" Handle  file uplaod started ....")
   }
 
   return (
@@ -80,7 +84,7 @@ export default function ExpenseToolbar({
           {/*  log btn */}
           <button
             type="button"
-            onClick={() =>setOpen(true)}
+            onClick={() => setOpen(true)}
             className="inline-flex h-9 items-center justify-center gap-2 rounded-lg bg-[#111111] px-3 text-xs font-medium text-white transition-colors hover:bg-[#333333]"
 
           >
@@ -94,15 +98,52 @@ export default function ExpenseToolbar({
             >
               <path d="M12 5v14M5 12h14" />
             </svg>
-            Log
+            Upload
           </button>
-         
+
+          <button
+            type="button"
+            onClick={() => setIsModalOpen(true)}
+            className="inline-flex h-9 items-center justify-center gap-2 rounded-lg bg-[#111111] px-3 text-xs font-medium text-white transition-colors hover:bg-[#333333]"
+
+          >
+            <svg
+              className="h-4 w-4"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="2"
+              strokeLinecap="round"
+            >
+              <path d="M12 5v14M5 12h14" />
+            </svg>
+            Add Expense
+          </button>
+
         </div>
-         <ExpenseUploadModal
-            open={open}
+        <ExpenseUploadModal
+          open={open}
+          onClose={() => setOpen(false)}
+          onUpload={handleupload}
+        />
+
+        {/*  add  Expense Form */}
+        <Modal
+          isOpen={isModalOpen}
+          onClose={() => setIsModalOpen(false)}
+          title="Add Expense"
+          description="Add your bank account details to track your balance."
+
+        >
+          <AddExpenseForm
             onClose={() => setOpen(false)}
-            onUpload={handleupload}
+            onSubmit={(data) => {
+              console.log("Expense:", data);
+              setOpen(false);
+            }}
           />
+        </Modal>
+
       </div>
 
       {/* Filters */}
