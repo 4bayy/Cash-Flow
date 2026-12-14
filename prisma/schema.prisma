@@ -1,0 +1,279 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+// Get a free hosted Postgres database in seconds: `npx create-db`
+
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+
+// ───────── Enums ─────────
+enum AccountType {
+  SAVINGS
+  CURRENT
+  SALARY
+}
+
+enum TransactionType {
+  INCOME
+  EXPENSE
+}
+
+enum TransactionSource {
+  MANUAL
+  UPLOAD
+  RECURRING
+}
+
+/// 50/30/20 buckets
+enum Bucket {
+  NEED
+  WANT
+  SAVE
+}
+
+enum PaymentMethod {
+  UPI
+  CASH
+  BANK
+  CREDIT_CARD
+}
+
+// ───────── Users & settings ─────────
+model User {
+  id           String   @id @default(cuid())
+  name         String
+  email        String   @unique
+  passwordHash String? // null for Google-only sign-ins
+  googleId     String?  @unique
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  budget            BudgetSettings?
+  bankAccounts      BankAccount[]
+  creditCards       CreditCard[]
+  categories        Category[]
+  tags              Tag[]
+  transactions      Transaction[]
+  recurringExpenses RecurringExpense[]
+  statements        Statement[]
+}
+
+
+model BudgetSettings {
+  id            String   @id @default(cuid())
+  userId        String   @unique
+  monthlyIncome Decimal  @default(0) @db.Decimal(14, 2)
+  needsPct      Int      @default(50)
+  wantsPct      Int      @default(30)
+  savePct       Int      @default(20)
+  updatedAt     DateTime @updatedAt
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+// ───────── Money containers ─────────
+model BankAccount {
+  id             String      @id @default(cuid())
+  userId         String
+  bankName       String
+  holderName     String
+  type           AccountType
+  /// Only the last 4 digits are ever stored
+  last4          String      @db.VarChar(4)
+  ifsc           String      @db.VarChar(11)
+  nickname       String?
+  openingBalance Decimal     @default(0) @db.Decimal(14, 2)
+  isDefault      Boolean     @default(false)
+  archivedAt     DateTime?
+  createdAt      DateTime    @default(now())
+  updatedAt      DateTime    @updatedAt
+
+  user              User               @relation(fields: [userId], references: [id], onDelete: Cascade)
+  transactions      Transaction[]
+  recurringExpenses RecurringExpense[]
+  cardPayments      CreditCardPayment[]
+  statement    Statement[]
+
+  @@unique([userId, ifsc, last4])
+  @@index([userId])
+}
+
+model CreditCard {
+  id          String    @id @default(cuid())
+  userId      String
+  name        String
+  last4       String    @db.VarChar(4)
+  creditLimit Decimal   @db.Decimal(14, 2)
+  /// Editable outstanding amount; utilization = outstanding / creditLimit
+  outstanding Decimal   @default(0) @db.Decimal(14, 2)
+  dueDay      Int
+  archivedAt  DateTime?
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+
+  user              User                @relation(fields: [userId], references: [id], onDelete: Cascade)
+  transactions      Transaction[]
+  recurringExpenses RecurringExpense[]
+  payments          CreditCardPayment[]
+
+  @@index([userId])
+}
+
+/// Written when the user taps "Mark as paid"
+model CreditCardPayment {
+  id            String   @id @default(cuid())
+  creditCardId  String
+  bankAccountId String?
+  amount        Decimal  @db.Decimal(14, 2)
+  paidOn        DateTime @db.Date
+  createdAt     DateTime @default(now())
+
+  creditCard  CreditCard   @relation(fields: [creditCardId], references: [id], onDelete: Cascade)
+  bankAccount BankAccount? @relation(fields: [bankAccountId], references: [id], onDelete: SetNull)
+
+  @@index([creditCardId, paidOn])
+}
+
+// ───────── Classification ─────────
+model Category {
+  id        String   @id @default(cuid())
+  /// null = built-in default category shared by everyone
+  userId    String?
+  name      String
+  createdAt DateTime @default(now())
+
+  user              User?              @relation(fields: [userId], references: [id], onDelete: Cascade)
+  transactions      Transaction[]
+  recurringExpenses RecurringExpense[]
+  @@unique([userId, name])
+}
+
+model Tag {
+  id     String @id @default(cuid())
+  userId String
+  name   String
+
+  user         User             @relation(fields: [userId], references: [id], onDelete: Cascade)
+  transactions TransactionTag[]
+
+  @@unique([userId, name])
+}
+
+// ───────── Ledger ─────────
+model Transaction {
+  id                 String            @id @default(cuid())
+  userId             String
+  bankAccountId      String
+  /// set when paid with a credit card (then it does not touch the bank balance)
+  creditCardId       String?
+  categoryId         String?
+  recurringExpenseId String?
+  title              String
+  amount             Decimal           @db.Decimal(14, 2)
+  type               TransactionType   @default(EXPENSE)
+  date               DateTime          @db.Date
+  note               String?
+  source             TransactionSource @default(MANUAL)
+  createdAt          DateTime          @default(now())
+  updatedAt          DateTime          @updatedAt
+
+  user             User                  @relation(fields: [userId], references: [id], onDelete: Cascade)
+  bankAccount      BankAccount           @relation(fields: [bankAccountId], references: [id], onDelete: Restrict)
+  creditCard       CreditCard?           @relation(fields: [creditCardId], references: [id], onDelete: SetNull)
+  category         Category?             @relation(fields: [categoryId], references: [id], onDelete: SetNull)
+  recurringExpense RecurringExpense?     @relation(fields: [recurringExpenseId], references: [id], onDelete: SetNull)
+  tags             TransactionTag[]
+  statement         Statement[]
+  recurringLog     RecurringExpenseLog?
+
+  @@index([userId, date])
+  @@index([bankAccountId, date])
+  @@index([categoryId])
+  @@index([creditCardId])
+  @@index([recurringExpenseId])
+}
+
+model TransactionTag {
+  transactionId String
+  tagId         String
+
+  transaction Transaction @relation(fields: [transactionId], references: [id], onDelete: Cascade)
+  tag         Tag         @relation(fields: [tagId], references: [id], onDelete: Cascade)
+
+  @@id([transactionId, tagId])
+  @@index([tagId])
+}
+
+// ───────── Recurring planner ─────────
+model RecurringExpense {
+  id            String        @id @default(cuid())
+  userId        String
+  name          String
+  amount        Decimal       @db.Decimal(14, 2)
+  bucket        Bucket
+  dueDay        Int
+  paymentMethod PaymentMethod
+  bankAccountId String?
+  creditCardId  String?
+  categoryId    String?
+  isActive      Boolean       @default(true)
+  startMonth    DateTime      @db.Date
+  createdAt     DateTime      @default(now())
+  updatedAt     DateTime      @updatedAt
+
+  user         User                  @relation(fields: [userId], references: [id], onDelete: Cascade)
+  bankAccount  BankAccount?          @relation(fields: [bankAccountId], references: [id], onDelete: SetNull)
+  creditCard   CreditCard?           @relation(fields: [creditCardId], references: [id], onDelete: SetNull)
+  category     Category?             @relation(fields: [categoryId], references: [id], onDelete: SetNull)
+  logs         RecurringExpenseLog[]
+  transactions Transaction[]
+
+  @@index([userId, isActive])
+  @@index([creditCardId])
+}
+
+/// One row = "done" for that month (the checkbox in the list)
+model RecurringExpenseLog {
+  id                 String   @id @default(cuid())
+  recurringExpenseId String
+  /// always the 1st of the month
+  month              DateTime @db.Date
+  doneAt             DateTime @default(now())
+  transactionId      String?  @unique
+
+  recurringExpense RecurringExpense @relation(fields: [recurringExpenseId], references: [id], onDelete: Cascade)
+  transaction      Transaction?     @relation(fields: [transactionId], references: [id], onDelete: SetNull)
+  @@unique([recurringExpenseId, month])
+}
+
+
+// ───────── Imported statements ─────────
+model Statement {
+  id             String    @id @default(cuid())
+  userId         String
+  bankAccountId  String?
+  fileName       String
+  fileSize       Int
+  /// SHA-256 (hex) of the original uploaded PDF bytes
+  fileHash       String    @db.VarChar(64)
+  /// Statement date (e.g. period end) as entered or detected
+  statementDate  DateTime? @db.Date
+  importCount    Int       @default(1)
+  importedAt     DateTime  @default(now())
+  lastImportedAt DateTime  @default(now())
+
+  user         User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+  bankAccount  BankAccount?  @relation(fields: [bankAccountId], references: [id], onDelete: SetNull)
+  transactions Transaction[]
+
+  /// the same user can import a given PDF only once
+  @@unique([userId, fileHash])
+  @@index([userId, importedAt])
+}

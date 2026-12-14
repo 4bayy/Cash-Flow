@@ -7,3 +7,6 @@ export const categories = [
   { id: "bills", label: "Bills & Utilities" },
   { id: "healthcare", label: "Healthcare" },
 ]
+
+
+
