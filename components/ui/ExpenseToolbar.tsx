@@ -1,182 +1,226 @@
-
 "use client";
 
-import { useState } from "react";
-import DropDown from "./DropDown";
-import { categories } from "@/data/categories";
+import { useEffect, useRef, useState } from "react";
+import {
+  Calendar,
+  ChevronDown,
+  Download,
+  Plus,
+  Search,
+  Upload,
+  X,
+} from "lucide-react";
+import { CATEGORIES } from "@/lib/types";
 import ExpenseUploadModal from "../ExpenseUploadModel";
 
+export type DateRangePreset = "all" | "this_month" | "last_30" | "last_7";
+
 interface ExpenseToolbarProps {
-  recordCount?: number;
-  onSearch?: (value: string) => void;
-  onCategoryChange?: (category: string) => void;
-  onExport?: () => void;
-  onAddExpense?: () => void;
+  recordCount: number;
+  totalCount: number;
+  search: string;
+  category: string;
+  dateRange: DateRangePreset;
+  onSearch: (value: string) => void;
+  onCategoryChange: (category: string) => void;
+  onDateRangeChange: (range: DateRangePreset) => void;
+  onResetFilters: () => void;
+  onExport: () => void;
+  onAddExpense: () => void;
+  onUpload?: (data: FormData) => void;
 }
 
+const DATE_RANGE_OPTIONS: { value: DateRangePreset; label: string }[] = [
+  { value: "all", label: "All Time" },
+  { value: "this_month", label: "This Month" },
+  { value: "last_30", label: "Last 30 Days" },
+  { value: "last_7", label: "Last 7 Days" },
+];
+
 export default function ExpenseToolbar({
-  recordCount = 38,
+  recordCount,
+  totalCount,
+  search,
+  category,
+  dateRange,
   onSearch,
   onCategoryChange,
+  onDateRangeChange,
+  onResetFilters,
   onExport,
   onAddExpense,
+  onUpload,
 }: ExpenseToolbarProps) {
-  const [search, setSearch] = useState("");
-  const [category, setCategory] = useState("All Categories");
-  const [dateRange, setDateRange] = useState("Oct – Nov 2023");
+  const [uploadOpen, setUploadOpen] = useState(false);
+  const searchInputRef = useRef<HTMLInputElement>(null);
 
-  //  Expense toolbar 
-  const [open, setOpen] = useState(false)
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key !== "/") return;
+      const target = e.target as HTMLElement | null;
+      const isEditable =
+        target?.tagName === "INPUT" ||
+        target?.tagName === "TEXTAREA" ||
+        target?.tagName === "SELECT" ||
+        target?.isContentEditable;
+      if (isEditable) return;
 
-  const handleSearch = (value: string) => {
-    setSearch(value);
-    onSearch?.(value);
-  };
+      e.preventDefault();
+      searchInputRef.current?.focus();
+    };
 
-  const handleCategory = (value: string) => {
-    setCategory(value);
-    onCategoryChange?.(value);
-  };
+    document.addEventListener("keydown", onKeyDown);
+    return () => document.removeEventListener("keydown", onKeyDown);
+  }, []);
 
-  const handleupload =()=>{
-     console.log( " Handle  file uplaod started ....")
-  }
+  const hasActiveFilters =
+    search.trim().length > 0 || category !== "all" || dateRange !== "all";
 
   return (
-    <section className="w-full space-y-4 font-[Inter,sans-serif]">
-      {/* Heading and Actions */}
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="flex items-baseline gap-2">
-          <h2 className="text-2xl font-semibold tracking-tight text-slate-950">
-            Expense History
-          </h2>
-          <span className="text-sm text-slate-600">
-            {recordCount} records logged
-          </span>
+    <section className="w-full space-y-5">
+      {/* Header & Actions */}
+      <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
+        <div>
+          <div className="flex flex-wrap items-center gap-2.5">
+            <h1 className="text-2xl font-bold tracking-tight text-slate-900 sm:text-[28px]">
+              Spending Overview
+            </h1>
+            <span className="inline-flex items-center rounded-full border border-slate-200 bg-white px-2.5 py-0.5 text-xs font-medium text-slate-600 shadow-2xs tabular-nums">
+              {recordCount === totalCount
+                ? `${totalCount} ${totalCount === 1 ? "record" : "records"}`
+                : `${recordCount} of ${totalCount}`}
+            </span>
+          </div>
+          <p className="mt-1 text-sm text-slate-500">
+            Monitor cash outflow, category trends, and recent transactions at a glance.
+          </p>
         </div>
 
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
+          <button
+            type="button"
+            onClick={() => setUploadOpen(true)}
+            className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3.5 text-xs font-semibold text-slate-700 shadow-2xs transition hover:border-slate-300 hover:bg-slate-50 sm:text-sm"
+          >
+            <Upload className="h-3.5 w-3.5 text-slate-500" aria-hidden="true" />
+            Import
+          </button>
+
           <button
             type="button"
             onClick={onExport}
-            className="inline-flex h-9 items-center gap-2 rounded-lg bg-indigo-50 px-4 text-sm font-medium text-slate-800 transition hover:bg-indigo-100"
+            disabled={recordCount === 0}
+            className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3.5 text-xs font-semibold text-slate-700 shadow-2xs transition hover:border-slate-300 hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-50 sm:text-sm"
           >
-            <svg
-              className="h-4 w-4"
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth="1.8"
-              strokeLinecap="round"
-              strokeLinejoin="round"
-            >
-              <path d="M12 3v12m-4-4 4 4 4-4" />
-              <path d="M5 17v3h14v-3" />
-            </svg>
+            <Download className="h-3.5 w-3.5 text-slate-500" aria-hidden="true" />
             Export
           </button>
 
-
-          {/*  log btn */}
           <button
             type="button"
-            onClick={() =>setOpen(true)}
-            className="inline-flex h-9 items-center gap-2 rounded-lg bg-indigo-600 px-4 text-sm font-medium text-white shadow-sm transition hover:bg-indigo-700"
+            onClick={onAddExpense}
+            className="inline-flex h-9 items-center gap-1.5 rounded-lg bg-indigo-600 px-4 text-xs font-semibold text-white shadow-sm transition hover:bg-indigo-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-600 focus-visible:ring-offset-2 sm:text-sm"
           >
-            <svg
-              className="h-4 w-4"
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth="2"
-              strokeLinecap="round"
-            >
-              <path d="M12 5v14M5 12h14" />
-            </svg>
-            Log
+            <Plus className="h-4 w-4" aria-hidden="true" />
+            Add Expense
           </button>
-         
         </div>
-         <ExpenseUploadModal
-            open={open}
-            onClose={() => setOpen(false)}
-            onUpload={handleupload}
-          />
       </div>
 
-      {/* Filters */}
-      <div className="grid grid-cols-1 gap-2 sm:grid-cols-[minmax(0,1fr)_170px_165px]">
+      {/* Filter Bar */}
+      <div className="flex flex-col gap-2.5 rounded-2xl border border-slate-200/80 bg-white p-2.5 shadow-2xs sm:flex-row sm:items-center">
         {/* Search */}
-        <div className="flex h-10 items-center gap-2 rounded-lg border border-slate-200 bg-white px-3 transition focus-within:border-indigo-400 focus-within:ring-2 focus-within:ring-indigo-100">
-          <svg
-            className="h-[18px] w-[18px] shrink-0 text-slate-500"
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="currentColor"
-            strokeWidth="1.8"
-            strokeLinecap="round"
-          >
-            <circle cx="11" cy="11" r="7" />
-            <path d="m20 20-4-4" />
-          </svg>
-
+        <div className="flex h-10 flex-1 items-center gap-2 rounded-xl border border-slate-200/80 bg-slate-50/70 px-3 transition focus-within:border-indigo-400 focus-within:bg-white focus-within:ring-2 focus-within:ring-indigo-100">
+          <Search className="h-4 w-4 shrink-0 text-slate-400" aria-hidden="true" />
           <input
-            value={search}
-            onChange={(e) => handleSearch(e.target.value)}
-            placeholder="Filter by merchant, tag, or note..."
-            className="min-w-0 flex-1 bg-transparent text-sm text-slate-900 outline-none placeholder:text-slate-400"
-          />
-
-          <kbd className="rounded bg-indigo-50 px-1.5 py-0.5 text-xs text-indigo-500">
-            /
-          </kbd>
-        </div>
-
-        {/* Category */}
-        <div className="relative">
-          <DropDown
-            value={category}
-            setValue={setCategory}
-            options={categories}
-          >
-          </DropDown>
-
-          <svg
-            className="pointer-events-none absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-500"
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="currentColor"
-            strokeWidth="1.8"
-            strokeLinecap="round"
-            strokeLinejoin="round"
-          >
-            <path d="m7 10 5 5 5-5" />
-          </svg>
-        </div>
-
-        {/* Date Range */}
-        <div className="relative">
-          <input
+            ref={searchInputRef}
             type="text"
-            aria-label="Date range"
-            value={dateRange}
-            onChange={(e) => setDateRange(e.target.value)}
-            className="h-10 w-full rounded-lg border border-slate-200 bg-white pl-9 pr-3 text-sm font-medium text-slate-800 outline-none transition focus:border-indigo-400"
+            aria-label="Filter expenses by title, category, or note"
+            value={search}
+            onChange={(e) => onSearch(e.target.value)}
+            placeholder="Filter by merchant, category, or note..."
+            className="min-w-0 flex-1 border-0 bg-transparent p-0 text-sm text-slate-900 outline-none focus:outline-none placeholder:text-slate-400"
           />
-
-          <svg
-            className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-500"
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="currentColor"
-            strokeWidth="1.8"
-            strokeLinecap="round"
-          >
-            <rect x="3" y="5" width="18" height="16" rx="2" />
-            <path d="M16 3v4M8 3v4M3 10h18" />
-          </svg>
+          {search ? (
+            <button
+              type="button"
+              onClick={() => onSearch("")}
+              aria-label="Clear search"
+              className="rounded-md border-0 bg-transparent p-1 text-slate-400 hover:bg-slate-200/60 hover:text-slate-600"
+            >
+              <X className="h-3.5 w-3.5" aria-hidden="true" />
+            </button>
+          ) : (
+            <kbd className="hidden rounded-md border border-slate-200 bg-white px-1.5 py-0.5 text-[11px] font-medium text-slate-400 sm:inline-block">
+              /
+            </kbd>
+          )}
         </div>
+
+        {/* Category Select */}
+        <div className="relative sm:w-44">
+          <select
+            aria-label="Filter by category"
+            value={category}
+            onChange={(e) => onCategoryChange(e.target.value)}
+            className="h-10 w-full appearance-none rounded-xl border border-slate-200/80 bg-slate-50/70 pl-3 pr-9 text-sm font-medium text-slate-700 outline-none transition hover:border-slate-300 focus:border-indigo-400 focus:bg-white focus:ring-2 focus:ring-indigo-100"
+          >
+            <option value="all">All Categories</option>
+            {CATEGORIES.map((cat) => (
+              <option key={cat} value={cat}>
+                {cat}
+              </option>
+            ))}
+          </select>
+          <ChevronDown
+            className="pointer-events-none absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400"
+            aria-hidden="true"
+          />
+        </div>
+
+        {/* Period Select */}
+        <div className="relative sm:w-44">
+          <Calendar
+            className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400"
+            aria-hidden="true"
+          />
+          <select
+            aria-label="Filter by date range"
+            value={dateRange}
+            onChange={(e) => onDateRangeChange(e.target.value as DateRangePreset)}
+            className="h-10 w-full appearance-none rounded-xl border border-slate-200/80 bg-slate-50/70 pl-9 pr-9 text-sm font-medium text-slate-700 outline-none transition hover:border-slate-300 focus:border-indigo-400 focus:bg-white focus:ring-2 focus:ring-indigo-100"
+          >
+            {DATE_RANGE_OPTIONS.map((option) => (
+              <option key={option.value} value={option.value}>
+                {option.label}
+              </option>
+            ))}
+          </select>
+          <ChevronDown
+            className="pointer-events-none absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400"
+            aria-hidden="true"
+          />
+        </div>
+
+        {hasActiveFilters && (
+          <button
+            type="button"
+            onClick={onResetFilters}
+            className="h-10 shrink-0 rounded-xl border border-slate-200/80 bg-slate-50 px-3 text-xs font-semibold text-slate-600 transition hover:bg-slate-100 hover:text-slate-900"
+          >
+            Reset
+          </button>
+        )}
       </div>
+
+      <ExpenseUploadModal
+        open={uploadOpen}
+        onClose={() => setUploadOpen(false)}
+        onUpload={(data) => {
+          onUpload?.(data);
+          setUploadOpen(false);
+        }}
+      />
     </section>
   );
 }
