@@ -2,29 +2,29 @@
 
 @layer components {
   :root {
-  --bg: #f6f7f9;
+  --bg: #f8fafc;
   --surface: #ffffff;
-  --text: #1c1f26;
-  --muted: #6b7280;
-  --border: #e3e6eb;
-  --primary: #3b5bdb;
-  --primary-hover: #2f4ac0;
-  --danger: #d6336c;
-  --danger-bg: #fff0f5;
+  --text: #0f172a;
+  --muted: #64748b;
+  --border: #e2e8f0;
+  --primary: #4f46e5;
+  --primary-hover: #4338ca;
+  --danger: #e11d48;
+  --danger-bg: #fff1f2;
   --radius: 12px;
 }
 
-@media (prefers-color-scheme: light) {
+@media (prefers-color-scheme: dark) {
   :root {
-    --bg: #12141a;
-    --surface: #1b1e27;
-    --text: #e8eaf0;
-    --muted: #9aa1b2;
-    --border: #2b3040;
-    --primary: #748ffc;
-    --primary-hover: #91a7ff;
-    --danger: #ff6b9a;
-    --danger-bg: #2a1820;
+    --bg: #f8fafc;
+    --surface: #ffffff;
+    --text: #0f172a;
+    --muted: #64748b;
+    --border: #e2e8f0;
+    --primary: #4f46e5;
+    --primary-hover: #4338ca;
+    --danger: #e11d48;
+    --danger-bg: #fff1f2;
   }
 }
 
@@ -281,7 +281,7 @@ button.small {
 
 /* ---------- App shell + responsive sidebar ---------- */
 :root {
-  --sidebar-w: 250px;
+  --sidebar-w: 240px;
   --topbar-h: 56px;
 }
 
@@ -300,9 +300,9 @@ a {
   width: var(--sidebar-w);
   background: var(--surface);
   border-right: 1px solid var(--border);
-  display: hidden;
+  display: flex;
   flex-direction: column;
-  padding: 16px 12px;
+  padding: 0;
   z-index: 40;
   transform: translateX(-100%);
   transition: transform 0.2s ease;
