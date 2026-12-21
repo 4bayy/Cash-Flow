@@ -9,6 +9,7 @@
 
 import { NextRequest, NextResponse } from "next/server";
 import {GoogleGenAI } from "@google/genai";
+import { buildStatementPrompt } from "./prompt";
 
 const MAX_SIZE = 5 * 1024 * 1024; // 5 MB
 
@@ -61,27 +62,8 @@ export async function POST(req: NextRequest) {
      // Convert PDF into Base64
     const base64Pdf = buffer.toString("base64");
 
-    const prompt = `
-      Analyze the uploaded bank statement.
-
-      Extract all transactions with:
-      - Transaction date
-      - Description
-      - Merchant
-      - Debit amount
-      - Credit amount
-      - Balance
-
-      Categorize expenses into appropriate categories.
-
-      Do not invent missing information.
-      Do not count transfers as expenses.
-      Clearly identify refunds and uncertain transactions.
-
-      Return the extracted transactions and a concise
-      monthly financial summary and return as json format.
-    `;
-
+    const prompt = buildStatementPrompt();
+    
     // Send PDF directly to Gemini
     const response = await  ai.models.generateContent({
       model: process.env.GEMINI_MODEL,
