@@ -119,7 +119,7 @@ export default function ExpenseToolbar({
           <button
             type="button"
             onClick={onAddExpense}
-            className="inline-flex h-9 items-center gap-1.5 rounded-lg bg-indigo-600 px-4 text-xs font-semibold text-white shadow-sm transition hover:bg-indigo-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-600 focus-visible:ring-offset-2 sm:text-sm"
+            className="inline-flex h-9 items-center gap-1.5 rounded-lg bg-[#111111] px-4 text-xs font-medium text-white transition hover:bg-[#2A2A2A]"
           >
             <Plus className="h-4 w-4" aria-hidden="true" />
             Add Expense
