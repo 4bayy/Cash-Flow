@@ -1,108 +1,59 @@
-import { NextRequest, NextResponse } from "next/server";
-import { z } from "zod";
+import { NextRequest } from "next/server";
 import { prisma } from "@/lib/prisma";
+import { handleRouteError } from "@/features/shared/errors";
 import {
-  createBankAccountSchema,
-  getDatabaseErrorCode,
-  idSchema,
-  requireDevAuthGuard,
-} from "@/features/accounts/schemas";
+  apiError,
+  apiSuccess,
+  extractBodyUserId,
+  parseJsonBody,
+  resolveRequestUserId,
+  stripBodyUserId,
+} from "@/features/shared/http";
 import {
   createBankAccount,
   listBankAccounts,
-} from "@/features/accounts/service";
+} from "@/features/bank-account/services/bank-account.service";
+import { createBankAccountSchema } from "@/features/bank-account/types/bank-account.types";
 
-const listQuerySchema = z.object({
-  // TEMP: replace query userId with the authenticated server session.
-  userId: idSchema,
-});
-
-// export async function GET(req: NextRequest) {
-//   const guardResponse = requireDevAuthGuard();
-//   if (guardResponse) return guardResponse;
-
-//   const parsed = listQuerySchema.safeParse({
-//     userId: req.nextUrl.searchParams.get("userId") ?? "",
-//   });
-//   if (!parsed.success) {
-//     return NextResponse.json(
-//       {
-//         error: "Invalid query parameters",
-//         fields: parsed.error.flatten().fieldErrors,
-//       },
-//       { status: 400 },
-//     );
-//   }
-
-//   try {
-//     const accounts = await listBankAccounts(prisma, parsed.data.userId);
-//     return NextResponse.json(
-//       {
-//         count: accounts.length,
-//         accounts,
-//       },
-//       { status: 200 },
-//     );
-//   } catch (error) {
-//     const code = getDatabaseErrorCode(error);
-//     console.error("Failed to fetch bank accounts", code ?? "unknown");
-//     return NextResponse.json(
-//       { error: "Failed to fetch bank accounts" },
-//       { status: 500 },
-//     );
-//   }
-
-
-// ---------- Add Bank Account   -----
-
-export async function POST(req: NextRequest) {
-
-  const guardResponse = requireDevAuthGuard();
-  if (guardResponse) return guardResponse;
-
-  let body: unknown;
-  try {
-    body = await req.json();
-  } catch {
-    return NextResponse.json(
-      {
-        error: "Request body must be valid JSON",
-        fields: { body: ["Invalid JSON"] },
-      },
-      { status: 400 },
-    );
-  }
-
-  const parsed = createBankAccountSchema.safeParse(body);
-  if (!parsed.success) {
-    return NextResponse.json(
-      {
-        error: "Invalid request body",
-        fields: parsed.error.flatten().fieldErrors,
-      },
-      { status: 400 },
-    );
-  }
+export async function GET(request: NextRequest) {
+  const auth = await resolveRequestUserId(request);
+  if (!auth.ok) return auth.response;
 
   try {
-    const account = await createBankAccount(prisma, parsed.data);
-    if (!account) {
-      return NextResponse.json({ error: "User not found" }, { status: 404 });
-    }
-    return NextResponse.json({ message:"Account Created" }, { status: 201 });
-    
+    const accounts = await listBankAccounts(prisma, auth.userId);
+    return apiSuccess("Bank accounts fetched successfully", accounts, 200, {
+      count: accounts.length,
+    });
   } catch (error) {
-    const code = getDatabaseErrorCode(error);
-    if (code === "P2002" || code === "23505") {
-      return NextResponse.json(
-        { error: "A bank account with these details already exists" },
-        { status: 409 },
-      );
-    }
-    console.error("Failed to create bank account", code ?? "unknown");
-    return NextResponse.json(
-      { error: "Failed to create bank account" },
-      { status: 500 },
+    return handleRouteError(error, "List bank accounts error:");
+  }
+}
+
+export async function POST(request: NextRequest) {
+  const bodyResult = await parseJsonBody(request);
+  if (!bodyResult.ok) return bodyResult.response;
+
+  const auth = await resolveRequestUserId(
+    request,
+    extractBodyUserId(bodyResult.data),
+  );
+  if (!auth.ok) return auth.response;
+
+  const validation = createBankAccountSchema.safeParse(
+    stripBodyUserId(bodyResult.data),
+  );
+  if (!validation.success) {
+    return apiError("Validation failed", 400, validation.error.flatten());
+  }
+
+  try {
+    const account = await createBankAccount(prisma, auth.userId, validation.data);
+    return apiSuccess("Bank account created successfully", account, 201);
+  } catch (error) {
+    return handleRouteError(
+      error,
+      "Create bank account error:",
+      "A bank account with these details already exists",
     );
   }
 }

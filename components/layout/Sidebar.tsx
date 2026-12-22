@@ -39,7 +39,7 @@ const NAV_ITEMS: NavItem[] = [
   { id: "dashboard", label: "Dashboard", href: "/", icon: LayoutDashboard },
   { id: "bank-accounts", label: "Bank Accounts", href: "/bank-accounts", icon: Landmark },
   { id: "recurring", label: "Recurring Expenses", href: "/recurring", icon: Repeat },
-  { id: "budgets", label: "Budgets", href: "/budgets", icon: PieChart },
+  // { id: "budgets", label: "Budgets", href: "/budgets", icon: PieChart },
 //   { id: "transactions", label: "Transactions", href: "/transactions", icon: ArrowLeftRight },
 //   { id: "categories", label: "Categories", href: "/categories", icon: Tag },
   { id: "reports", label: "Reports", href: "/reports", icon: BarChart3 },

@@ -30,18 +30,17 @@ export async function listBankAccounts(
 
 export async function getBankAccountById(
   db: Pick<PrismaClient, "bankAccount">,
+  id: string,
   userId: string,
 ): Promise<SerializedBankAccount | null> {
-
-
   const account = await db.bankAccount.findFirst({
     where: {
+      id,
       userId,
       archivedAt: null,
     },
+    select: BANK_ACCOUNT_SELECT,
   });
-
-  console.log(account);
 
   return account ? serializeBankAccount(account) : null;
 }
