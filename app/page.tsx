@@ -196,7 +196,7 @@ export default function DashboardPage() {
   };
 
   return (
-    <div className="mx-auto max-w-6xl space-y-6 px-4 py-6 sm:px-6 lg:px-8 lg:py-8">
+    <div className="mx-auto w-full max-w-screen-2xl space-y-6 px-4 py-6 sm:px-6 lg:px-8 lg:py-8">
       <ExpenseToolbar
         recordCount={filteredExpenses.length}
         totalCount={expenses.length}
