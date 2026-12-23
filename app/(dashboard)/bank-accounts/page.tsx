@@ -38,7 +38,7 @@ const bankSummary = [
     ];
 export default function BankAccountsPage() {
     return (
-        <main className="min-h-screen bg-white p-5 md:p-7">
+        <main className="min-h-screen  bg-white p-5 md:p-7">
             { /* Header */}
             <BankAccountHeader />
             {/* Summary Cards */}

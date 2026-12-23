@@ -66,7 +66,7 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
        <Sidebar></Sidebar>
       </aside>
 
-      <main className="content">{children}</main>
+      <main className="content min-w-0 ">{children}</main>
     </div>
   );
 }
