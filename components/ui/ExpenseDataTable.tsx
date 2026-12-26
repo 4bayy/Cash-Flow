@@ -16,7 +16,6 @@ import {
   Plus,
   Receipt,
   ShoppingBag,
-  Sparkles,
   Trash2,
   Utensils,
   Zap,
@@ -31,7 +30,6 @@ interface ExpenseDataTableProps {
   onEdit?: (expense: Expense) => void;
   onDelete?: (id: string) => void;
   onAddExpense?: () => void;
-  onLoadSample?: () => void;
   onResetFilters?: () => void;
 }
 
@@ -102,7 +100,6 @@ export default function ExpenseDataTable({
   onEdit,
   onDelete,
   onAddExpense,
-  onLoadSample,
   onResetFilters,
 }: ExpenseDataTableProps) {
   const [sortKey, setSortKey] = useState<SortKey>("date");
@@ -189,7 +186,7 @@ export default function ExpenseDataTable({
           </h3>
           <p className="mt-1 max-w-sm text-xs text-slate-500">
             {totalCount === 0
-              ? "Add your first expense to track your monthly spending, or load realistic sample data to preview the dashboard."
+              ? "Add your first expense to track your monthly spending."
               : "Try clearing or adjusting your search query, category, or date range filter."}
           </p>
 
@@ -204,16 +201,6 @@ export default function ExpenseDataTable({
                   >
                     <Plus className="h-3.5 w-3.5" aria-hidden="true" />
                     Add Expense
-                  </button>
-                )}
-                {onLoadSample && (
-                  <button
-                    type="button"
-                    onClick={onLoadSample}
-                    className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-4 text-xs font-semibold text-slate-700 transition hover:bg-slate-50"
-                  >
-                    <Sparkles className="h-3.5 w-3.5 text-indigo-500" aria-hidden="true" />
-                    Load sample data
                   </button>
                 )}
               </>
