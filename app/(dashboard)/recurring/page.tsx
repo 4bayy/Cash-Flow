@@ -1,15 +1,12 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
+import { useUser } from "@clerk/nextjs";
 import { Calendar, Plus } from "lucide-react";
 import type { SerializedBankAccount } from "@/features/bank-account/types/bank-account.types";
 import type { SerializedCreditCard } from "@/features/credit-card/types/credit-card.types";
 import type { SerializedRecurringExpense } from "@/features/recurring-expense/types/recurring-expense.types";
 import {
-  INITIAL_DONE_IDS,
-  SAMPLE_BANK_ACCOUNTS,
-  SAMPLE_CREDIT_CARDS,
-  SAMPLE_RECURRING_EXPENSES,
   computeRecurringMetrics,
 } from "@/features/recurring-expense/services/recurring-planner";
 import BudgetRuleCard from "@/components/recurring/BudgetRuleCard";
@@ -23,6 +20,19 @@ const STORAGE_INCOME_KEY = "exp-trackr:recurring-income:v1";
 const STORAGE_ITEMS_KEY = "exp-trackr:recurring-items:v1";
 const STORAGE_CARDS_KEY = "exp-trackr:credit-cards:v1";
 const STORAGE_DONE_KEY = "exp-trackr:recurring-done:v1";
+const DEMO_RECURRING_IDS = new Set([
+  "rec_rent",
+  "rec_electricity",
+  "rec_mobile_internet",
+  "rec_insurance",
+  "rec_loan_emi",
+  "rec_netflix",
+  "rec_spotify",
+  "rec_gym",
+  "rec_mf_sip",
+  "rec_rd",
+]);
+const DEMO_CREDIT_CARD_IDS = new Set(["cc_hdfc_4410", "cc_icici_8802"]);
 
 function getCurrentMonthKey(): string {
   const now = new Date();
@@ -39,17 +49,16 @@ function formatMonthLabel(monthKey: string): string {
 }
 
 export default function RecurringExpensesPage() {
+  const { user } = useUser();
   const [selectedMonth, setSelectedMonth] = useState(getCurrentMonthKey);
-  const [monthlyIncome, setMonthlyIncome] = useState(45000);
+  const [monthlyIncome, setMonthlyIncome] = useState(0);
   const [bankAccounts, setBankAccounts] =
-    useState<SerializedBankAccount[]>(SAMPLE_BANK_ACCOUNTS);
+    useState<SerializedBankAccount[]>([]);
   const [creditCards, setCreditCards] =
-    useState<SerializedCreditCard[]>(SAMPLE_CREDIT_CARDS);
+    useState<SerializedCreditCard[]>([]);
   const [items, setItems] =
-    useState<SerializedRecurringExpense[]>(SAMPLE_RECURRING_EXPENSES);
-  const [doneByMonth, setDoneByMonth] = useState<Record<string, string[]>>({
-    [getCurrentMonthKey()]: INITIAL_DONE_IDS,
-  });
+    useState<SerializedRecurringExpense[]>([]);
+  const [doneByMonth, setDoneByMonth] = useState<Record<string, string[]>>({});
   const [hydrated, setHydrated] = useState(false);
 
   const [modalOpen, setModalOpen] = useState(false);
@@ -64,21 +73,48 @@ export default function RecurringExpensesPage() {
       }
 
       const savedItems = localStorage.getItem(STORAGE_ITEMS_KEY);
+      let hadDemoRecurringItems = false;
       if (savedItems) {
         const parsed = JSON.parse(savedItems) as SerializedRecurringExpense[];
-        if (Array.isArray(parsed) && parsed.length > 0) setItems(parsed);
+        if (Array.isArray(parsed)) {
+          hadDemoRecurringItems = parsed.some((item) =>
+            DEMO_RECURRING_IDS.has(item.id),
+          );
+          setItems(parsed.filter((item) => !DEMO_RECURRING_IDS.has(item.id)));
+        }
       }
 
       const savedCards = localStorage.getItem(STORAGE_CARDS_KEY);
       if (savedCards) {
         const parsed = JSON.parse(savedCards) as SerializedCreditCard[];
-        if (Array.isArray(parsed) && parsed.length > 0) setCreditCards(parsed);
+        if (Array.isArray(parsed)) {
+          hadDemoRecurringItems ||= parsed.some((card) =>
+            DEMO_CREDIT_CARD_IDS.has(card.id),
+          );
+          setCreditCards(
+            parsed.filter((card) => !DEMO_CREDIT_CARD_IDS.has(card.id)),
+          );
+        }
+      }
+      if (savedIncome === "45000" && hadDemoRecurringItems) {
+        setMonthlyIncome(0);
       }
 
       const savedDone = localStorage.getItem(STORAGE_DONE_KEY);
       if (savedDone) {
         const parsed = JSON.parse(savedDone) as Record<string, string[]>;
-        if (parsed && typeof parsed === "object") setDoneByMonth(parsed);
+        if (parsed && typeof parsed === "object") {
+          setDoneByMonth(
+            Object.fromEntries(
+              Object.entries(parsed).map(([month, ids]) => [
+                month,
+                Array.isArray(ids)
+                  ? ids.filter((id) => !DEMO_RECURRING_IDS.has(id))
+                  : [],
+              ]),
+            ),
+          );
+        }
       }
     } catch {
       // Ignore storage access errors in restricted browser contexts.
@@ -114,7 +150,7 @@ export default function RecurringExpensesPage() {
           }
         })
         .catch(() => {
-          // Keep sample data when backend DB is unavailable.
+          // Keep locally saved records if the backend is unavailable.
         });
     }
 
@@ -252,7 +288,7 @@ export default function RecurringExpensesPage() {
 
       const created: SerializedRecurringExpense = {
         id: newId,
-        userId: devUserId ?? "demo_user",
+        userId: user?.id ?? devUserId ?? "",
         name: payload.name,
         amount: payload.amount,
         bucket: payload.bucket,

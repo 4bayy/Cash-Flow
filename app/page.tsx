@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useState } from "react";
 import { X } from "lucide-react";
+import { useUser } from "@clerk/nextjs";
 import ExpenseForm from "@/components/ExpenseForm";
 import Summary from "@/components/Summary";
 import ExpenseDataTable from "@/components/ui/ExpenseDataTable";
@@ -20,67 +21,6 @@ function toIsoDateOffset(daysAgo: number): string {
   return `${yyyy}-${mm}-${dd}`;
 }
 
-function buildSampleExpenses(): ExpenseInput[] {
-  return [
-    {
-      title: "House Rent",
-      amount: 18500,
-      category: "Housing",
-      date: toIsoDateOffset(12),
-      note: "Monthly apartment rent",
-    },
-    {
-      title: "BigBasket Groceries",
-      amount: 2480,
-      category: "Food",
-      date: toIsoDateOffset(10),
-      note: "Weekly pantry & fresh produce",
-    },
-    {
-      title: "BESCOM Electricity",
-      amount: 1940,
-      category: "Utilities",
-      date: toIsoDateOffset(8),
-      note: "Home electricity bill",
-    },
-    {
-      title: "Uber Airport Ride",
-      amount: 860,
-      category: "Transport",
-      date: toIsoDateOffset(6),
-      note: "Terminal 2 drop",
-    },
-    {
-      title: "Amazon Keyboard & Stand",
-      amount: 4299,
-      category: "Shopping",
-      date: toIsoDateOffset(4),
-      note: "Home desk setup",
-    },
-    {
-      title: "Swiggy Dinner",
-      amount: 645,
-      category: "Food",
-      date: toIsoDateOffset(2),
-      note: "Biryani & dessert",
-    },
-    {
-      title: "Apollo Pharmacy",
-      amount: 790,
-      category: "Health",
-      date: toIsoDateOffset(1),
-      note: "Vitamins & prescription",
-    },
-    {
-      title: "BookMyShow IMAX",
-      amount: 1120,
-      category: "Entertainment",
-      date: toIsoDateOffset(0),
-      note: "Weekend movie tickets",
-    },
-  ];
-}
-
 function escapeCsvCell(value: string): string {
   if (/[",\n\r]/.test(value)) {
     return `"${value.replace(/"/g, '""')}"`;
@@ -89,14 +29,27 @@ function escapeCsvCell(value: string): string {
 }
 
 export default function DashboardPage() {
-  const { expenses, loaded, addExpense, updateExpense, deleteExpense } =
-    useExpenses();
+  const { isLoaded: isUserLoaded, isSignedIn } = useUser();
+  const {
+    expenses,
+    loaded,
+    addExpense,
+    clearDemoExpenses,
+    updateExpense,
+    deleteExpense,
+  } = useExpenses();
 
   const [search, setSearch] = useState("");
   const [category, setCategory] = useState("all");
   const [dateRange, setDateRange] = useState<DateRangePreset>("all");
   const [formOpen, setFormOpen] = useState(false);
   const [editing, setEditing] = useState<Expense | null>(null);
+
+  useEffect(() => {
+    if (loaded && isUserLoaded && isSignedIn) {
+      clearDemoExpenses();
+    }
+  }, [clearDemoExpenses, isSignedIn, isUserLoaded, loaded]);
 
   useEffect(() => {
     if (!formOpen) return;
@@ -189,12 +142,6 @@ export default function DashboardPage() {
     URL.revokeObjectURL(url);
   };
 
-  const handleLoadSample = () => {
-    for (const sample of buildSampleExpenses()) {
-      addExpense(sample);
-    }
-  };
-
   return (
     <div className="mx-auto w-full max-w-screen-2xl space-y-6 px-4 py-6 sm:px-6 lg:px-8 lg:py-8">
       <ExpenseToolbar
@@ -236,7 +183,6 @@ export default function DashboardPage() {
             onEdit={handleOpenEdit}
             onDelete={deleteExpense}
             onAddExpense={handleOpenAdd}
-            onLoadSample={handleLoadSample}
             onResetFilters={handleResetFilters}
           />
         </>
