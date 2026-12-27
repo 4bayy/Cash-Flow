@@ -15,9 +15,7 @@ import {
 } from "lucide-react";
 import type { SerializedBankAccount } from "@/features/bank-account/types/bank-account.types";
 import type { SerializedTransaction } from "@/features/transaction/types/transaction.types";
-import { SAMPLE_BANK_ACCOUNTS } from "@/features/recurring-expense/services/recurring-planner";
 import {
-  buildSampleReportTransactions,
   computeReportAnalytics,
   filterReportTransactions,
 } from "@/features/reports/services/reports.analytics";
@@ -70,10 +68,8 @@ const PERIOD_OPTIONS: { value: ReportPeriod; label: string }[] = [
 
 export default function SpendingReportsView() {
   const [bankAccounts, setBankAccounts] =
-    useState<SerializedBankAccount[]>(SAMPLE_BANK_ACCOUNTS);
-  const [transactions, setTransactions] = useState<SerializedTransaction[]>(() =>
-    buildSampleReportTransactions(),
-  );
+    useState<SerializedBankAccount[]>([]);
+  const [transactions, setTransactions] = useState<SerializedTransaction[]>([]);
 
   const [bankAccountId, setBankAccountId] = useState("all");
   const [period, setPeriod] = useState<ReportPeriod>("last_6_months");
@@ -106,7 +102,7 @@ export default function SpendingReportsView() {
         }
       })
       .catch(() => {
-        // Keep sample dataset if backend DB is unreachable.
+        // Keep an empty report if the backend is unavailable.
       });
   }, []);
 

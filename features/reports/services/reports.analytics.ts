@@ -1,6 +1,5 @@
 import type { SerializedBankAccount } from "@/features/bank-account/types/bank-account.types";
 import type { SerializedTransaction } from "@/features/transaction/types/transaction.types";
-import { SAMPLE_BANK_ACCOUNTS } from "@/features/recurring-expense/services/recurring-planner";
 import type {
   AccountSlice,
   CategorySlice,
@@ -9,11 +8,6 @@ import type {
   ReportFilters,
   ReportPeriod,
 } from "../types/reports.types";
-
-function toIsoDate(year: number, monthIndex: number, day: number): Date {
-  const safeDay = Math.min(day, new Date(Date.UTC(year, monthIndex + 1, 0)).getUTCDate());
-  return new Date(Date.UTC(year, monthIndex, safeDay));
-}
 
 function getMonthKey(dateInput: Date | string): string {
   const d = new Date(dateInput);
@@ -191,90 +185,4 @@ export function computeReportAnalytics(
     categoryBreakdown,
     accountBreakdown,
   };
-}
-
-export function buildSampleReportTransactions(): SerializedTransaction[] {
-  const now = new Date();
-  const y = now.getUTCFullYear();
-  const m = now.getUTCMonth();
-
-  const hdfc = SAMPLE_BANK_ACCOUNTS[0];
-  const sbi = SAMPLE_BANK_ACCOUNTS[1];
-  const icici = SAMPLE_BANK_ACCOUNTS[2];
-
-  const makeRow = (
-    id: string,
-    monthsAgo: number,
-    day: number,
-    title: string,
-    amount: string,
-    type: "INCOME" | "EXPENSE",
-    account: SerializedBankAccount,
-    categoryName: string,
-    note: string | null = null,
-  ): SerializedTransaction => {
-    const dt = toIsoDate(y, m - monthsAgo, day);
-    return {
-      id,
-      userId: "demo_user",
-      bankAccountId: account.id,
-      creditCardId: null,
-      categoryId: `cat_${categoryName.toLowerCase().replace(/\s+/g, "_")}`,
-      recurringExpenseId: null,
-      title,
-      amount,
-      type,
-      date: dt,
-      note,
-      source: "MANUAL",
-      createdAt: dt,
-      updatedAt: dt,
-      bankAccount: {
-        id: account.id,
-        bankName: account.bankName,
-        nickname: account.nickname,
-        last4: account.last4,
-        type: account.type,
-      },
-      creditCard: null,
-      category: {
-        id: `cat_${categoryName.toLowerCase().replace(/\s+/g, "_")}`,
-        name: categoryName,
-      },
-      tags: [],
-    };
-  };
-
-  return [
-    // Current month
-    makeRow("txn_1", 0, 1, "Monthly Salary", "75000.00", "INCOME", sbi, "Salary", "Primary payroll"),
-    makeRow("txn_2", 0, 2, "House Rent", "18500.00", "EXPENSE", hdfc, "Housing", "Apartment rent"),
-    makeRow("txn_3", 0, 5, "BigBasket Groceries", "3420.00", "EXPENSE", hdfc, "Groceries", "Weekly staples"),
-    makeRow("txn_4", 0, 7, "BESCOM Electricity", "1850.00", "EXPENSE", sbi, "Utilities", "Monthly bill"),
-    makeRow("txn_5", 0, 9, "Client Advisory Fee", "15000.00", "INCOME", icici, "Freelance", "Design review"),
-    makeRow("txn_6", 0, 11, "Swiggy & Dining", "2180.00", "EXPENSE", icici, "Food & Dining", "Team lunch"),
-    makeRow("txn_7", 0, 14, "Uber & Metro", "1240.00", "EXPENSE", hdfc, "Transport", "Commute"),
-    makeRow("txn_8", 0, 16, "Apollo Pharmacy", "960.00", "EXPENSE", sbi, "Health", "Medical"),
-
-    // 1 month ago
-    makeRow("txn_9", 1, 1, "Monthly Salary", "75000.00", "INCOME", sbi, "Salary", "Primary payroll"),
-    makeRow("txn_10", 1, 2, "House Rent", "18500.00", "EXPENSE", hdfc, "Housing", null),
-    makeRow("txn_11", 1, 6, "Zepto & Blinkit", "4150.00", "EXPENSE", hdfc, "Groceries", null),
-    makeRow("txn_12", 1, 12, "Flight Booking", "8900.00", "EXPENSE", icici, "Travel", "Bengaluru trip"),
-    makeRow("txn_13", 1, 18, "Internet & Mobile", "1499.00", "EXPENSE", sbi, "Utilities", null),
-    makeRow("txn_14", 1, 22, "Amazon Electronics", "4299.00", "EXPENSE", icici, "Shopping", "Accessories"),
-
-    // 2 months ago
-    makeRow("txn_15", 2, 1, "Monthly Salary", "72000.00", "INCOME", sbi, "Salary", null),
-    makeRow("txn_16", 2, 2, "House Rent", "18500.00", "EXPENSE", hdfc, "Housing", null),
-    makeRow("txn_17", 2, 10, "Supermarket Run", "3890.00", "EXPENSE", hdfc, "Groceries", null),
-    makeRow("txn_18", 2, 15, "Weekend Dinner", "2750.00", "EXPENSE", icici, "Food & Dining", null),
-    makeRow("txn_19", 2, 20, "Cult.fit Renewal", "2500.00", "EXPENSE", sbi, "Health", null),
-
-    // 3 months ago
-    makeRow("txn_20", 3, 1, "Monthly Salary", "72000.00", "INCOME", sbi, "Salary", null),
-    makeRow("txn_21", 3, 2, "House Rent", "18500.00", "EXPENSE", hdfc, "Housing", null),
-    makeRow("txn_22", 3, 8, "Home Appliances", "6400.00", "EXPENSE", icici, "Shopping", null),
-    makeRow("txn_23", 3, 14, "Groceries & Dairy", "3100.00", "EXPENSE", hdfc, "Groceries", null),
-  ];
 }

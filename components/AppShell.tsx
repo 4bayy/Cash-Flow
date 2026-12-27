@@ -25,6 +25,8 @@ function Icon({ d }: { d: string }) {
 export default function AppShell({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
   const [open, setOpen] = useState(false);
+  const isAuthPage =
+    pathname.startsWith("/sign-in") || pathname.startsWith("/sign-up");
 
   // Close the drawer after navigating
   useEffect(() => setOpen(false), [pathname]);
@@ -40,6 +42,8 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
       document.body.style.overflow = "";
     };
   }, [open]);
+
+  if (isAuthPage) return <>{children}</>;
 
   return (
     <div className="shell">
