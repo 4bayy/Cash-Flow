@@ -25,7 +25,8 @@ function Icon({ d }: { d: string }) {
 export default function AppShell({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
   const [open, setOpen] = useState(false);
-  const isAuthPage = pathname === "/sign-in" || pathname === "/sign-up";
+  const isAuthPage =
+    pathname.startsWith("/sign-in") || pathname.startsWith("/sign-up");
 
   // Close the drawer after navigating
   useEffect(() => setOpen(false), [pathname]);

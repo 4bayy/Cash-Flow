@@ -1,6 +1,15 @@
 import { clerkMiddleware } from "@clerk/nextjs/server";
 
-export default clerkMiddleware();
+export default clerkMiddleware(async (auth, request) => {
+  const { pathname } = request.nextUrl;
+  const isAuthRoute =
+    pathname.startsWith("/sign-in") || pathname.startsWith("/sign-up");
+  const isApiRoute = pathname.startsWith("/api/") || pathname.startsWith("/trpc/");
+
+  if (!isAuthRoute && !isApiRoute) {
+    await auth.protect();
+  }
+});
 
 export const config = {
   matcher: [
